@@ -31,3 +31,23 @@ if (jQuery('.js-carousel-nav').length) {
 Fancybox.bind("[data-fancybox]", {
     // Your custom options
   });
+
+// FAQ accordion block
+jQuery(document).on('click', '.js-faq-toggle', function () {
+    var $toggle = jQuery(this);
+    var $item = $toggle.closest('.listings-api-faq-block__item');
+    var $panel = jQuery('#' + $toggle.attr('aria-controls'));
+    var isOpen = $toggle.attr('aria-expanded') === 'true';
+
+    if (isOpen) {
+        $toggle.attr('aria-expanded', 'false');
+        $item.removeClass('is-open');
+        $panel.stop(true).slideUp(250, function () {
+            $panel.attr('hidden', true);
+        });
+    } else {
+        $toggle.attr('aria-expanded', 'true');
+        $item.addClass('is-open');
+        $panel.stop(true).hide().removeAttr('hidden').slideDown(250);
+    }
+});

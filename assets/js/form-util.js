@@ -121,6 +121,10 @@ jQuery(document).ready(function($) {
             //Target hidden input with name attriubte "community_id" and set the value to the community id or 255 if no community id is found
             $('input[name="community_id"]').val(communities[domain] || communityId || 255);
             $('input[name="successfulCreationReturnURL"]').val(thankkYouPage);
+
+            if(newsletter_form_data.logo_url) {
+                $('.newsletter-logo-container').html('<img src="' + newsletter_form_data.logo_url + '" alt="Logo">');
+            }
         })
         .catch(error => {
             console.log("Error fetching markup: " + error);

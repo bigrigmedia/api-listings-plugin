@@ -219,4 +219,49 @@
             z-index: -1;
         }
     }
+
+    .newsletter-form-blurb {
+        p,
+        h3 {
+            text-align: center;
+            font-family: arial, helvetica, sans-serif;
+            font-weight: bold;
+        }
+
+        h3 {
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+
+        p {
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+
+        .newsletter-logo-container {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .newsletter-logo-container img {
+            max-height: 70px;
+            width: auto;
+            margin: 0 auto;
+        }
+    }
+
+    .newsletter-form-container {
+        padding-top: 20px;
+        padding-bottom: 20px;
+        
+        input[type="email"] {
+            font-size: 20px !important;
+            height: 35px !important;
+            border-radius: 20px;
+        }
+    }
+
+    #newsletter-submit-button {
+        border-radius: 20px;
+    }
 }

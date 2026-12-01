@@ -291,7 +291,8 @@ $allowed_domain = in_array($domain, $allowed_domains);
                 <?php endif; ?>
             <?php endforeach; ?>
         </ul>
-        <button class="button-api-listing api-print-button" onclick="window.print()">Price Sheet</button>
+        <?php $listing_file_base = sanitize_title(get_bloginfo('name') . '-home-listing-' . ($property_n ? $property_n : $id)); ?>
+        <button type="button" class="button-api-listing api-print-button api-download-listing-button" data-home-listing-export="pdf" data-file-base="<?= esc_attr($listing_file_base) ?>">Download Home Listing</button>
         <?php endif; 
         $details_html = ob_get_clean();
         ?>
@@ -648,10 +649,6 @@ $allowed_domain = in_array($domain, $allowed_domains);
     //Get image from ID
     $branding_image = wp_get_attachment_image_url($branding_image_id, 'full');
 
-    $website_url = get_bloginfo('url');
-    $website_url = str_replace('http://', '', $website_url);
-    $website_url = str_replace('https://', '', $website_url);
-    $website_url = str_replace('www.', '', $website_url);
 
     $gallery_empty_class = '';
 
@@ -702,7 +699,7 @@ $allowed_domain = in_array($domain, $allowed_domains);
                 </div>
 
                 <div class="print-description">
-                    <strong class="print-title"><?= get_bloginfo('name') ?></strong>
+                    <!--<strong class="print-title"><?= get_bloginfo('name') ?></strong> --->
                     <h1 class="print-title"><?= $title ?></h1>
                     <div class="print-description__content">
                     <?= $content ?>
@@ -711,9 +708,6 @@ $allowed_domain = in_array($domain, $allowed_domains);
             </div>
 
             <div class="print-footer-container">
-                <div class="print-website-url-container">
-                    <strong class="print-website-url"><?= $website_url ?></strong>
-                </div>
                 <div class="print-contact-info">
                     <img class="print-equal-housing-logo" src="<?= plugins_url('assets/images/equal-housing-logo.png', dirname(__FILE__)) ?>" alt="Equal Housing Logo">
                     <img class="print-legacy-logo" src="<?= plugins_url('assets/images/legacy-logo.png', dirname(__FILE__)) ?>" alt="Legacy Communities Logo">

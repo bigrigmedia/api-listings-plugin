@@ -3,7 +3,7 @@
  * Plugin Name: Legacy Listings API
  * Plugin URI: https://www.getindio.com/
  * Description: Adds shortcodes for displaying home listings from the Legacy listings API.
- * Version: 2.67
+ * Version: 2.76
  * Author: Adrian Figueroa
  * Author URI: https://www.getindio.com
  */
@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('BRM_API_LISTINGS_PLUGIN_VERSION', '2.67');
+define('BRM_API_LISTINGS_PLUGIN_VERSION', '2.76');
 define('BRM_API_LISTINGS_PLUGIN_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BRM_API_LISTINGS_PLUGIN_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('BRM_API_LISTINGS_PLUGIN_PLUGIN_FILE', __FILE__);
@@ -82,6 +82,10 @@ class BrmApiListingsPlugin {
         // Dequeue conflicting scripts - Use large number to ensure it runs last
         add_action('wp_enqueue_scripts', array($this, 'dequeue_conflicting_scripts'), 200);
 
+        // Same-origin image proxy for the Home Listing PDF export (listing photos are
+        // served by the Legacy parent site without CORS headers).
+        add_action('rest_api_init', array($this, 'register_image_proxy_route'));
+
         // Add page templates
         add_filter('theme_page_templates', array($this, 'register_page_templates'));
         add_filter('template_include', array($this, 'add_page_template'));
@@ -127,6 +131,7 @@ class BrmApiListingsPlugin {
     private function load_dependencies() {
         // Include additional files - here
         require_once BRM_API_LISTINGS_PLUGIN_PLUGIN_DIR . 'includes/blocks/listings-intro-dual-cta/block.php';
+        require_once BRM_API_LISTINGS_PLUGIN_PLUGIN_DIR . 'includes/blocks/faq-accordion/block.php';
         require_once BRM_API_LISTINGS_PLUGIN_PLUGIN_DIR . 'includes/markup-api.php';
     }
 
@@ -159,6 +164,7 @@ class BrmApiListingsPlugin {
             //Keep existing blocks but add our new block
             //$allowed_blocks[] = 'acf/example-block';
             $allowed_blocks[] = 'acf/listings-intro-dual-cta';
+            $allowed_blocks[] = 'acf/faq-accordion';
         }
         
         return $allowed_blocks;
@@ -1214,6 +1220,12 @@ class BrmApiListingsPlugin {
             true
         );
 
+        $newsletter_form_data = array(
+            'logo_url' => wp_get_attachment_image_url(get_option('api_listings_branding_image'), 'full'),
+        );
+
+        wp_localize_script('brm-api-listings-plugin-form-util', 'newsletter_form_data', $newsletter_form_data);
+
         wp_enqueue_script(
             'brm-api-listings-plugin-attribution-tracking',
             BRM_API_LISTINGS_PLUGIN_PLUGIN_URL . 'assets/js/attribution-tracking-plugin.js',
@@ -1253,6 +1265,80 @@ class BrmApiListingsPlugin {
             array(),
             BRM_API_LISTINGS_PLUGIN_VERSION
         );
+    }
+
+    /**
+     * Hosts whose images the export proxy is allowed to fetch.
+     *
+     * @return string[]
+     */
+    public static function image_proxy_allowed_hosts() {
+        $hosts = array('www.legacymhc.com', 'legacymhc.com');
+        $home  = wp_parse_url(home_url(), PHP_URL_HOST);
+        if ($home) {
+            $hosts[] = strtolower($home);
+        }
+        return apply_filters('brm_api_listings_image_proxy_hosts', array_values(array_unique($hosts)));
+    }
+
+    /**
+     * GET /wp-json/listings-api/v1/image-proxy?url=https://www.legacymhc.com/app/uploads/...
+     *
+     * Re-serves a listing photo from this site's own origin so the PDF export canvas
+     * is not tainted. Restricted to https URLs on allow-listed hosts that actually
+     * return an image.
+     */
+    public function register_image_proxy_route() {
+        register_rest_route('listings-api/v1', '/image-proxy', array(
+            'methods'             => \WP_REST_Server::READABLE,
+            'callback'            => array($this, 'handle_image_proxy'),
+            'permission_callback' => '__return_true', // public images only; host allow-list enforced in the callback
+            'args'                => array(
+                'url' => array(
+                    'required'          => true,
+                    'type'              => 'string',
+                    'sanitize_callback' => 'esc_url_raw',
+                ),
+            ),
+        ));
+    }
+
+    public function handle_image_proxy(\WP_REST_Request $request) {
+        $url   = (string) $request->get_param('url');
+        $parts = wp_parse_url($url);
+        $host  = isset($parts['host']) ? strtolower($parts['host']) : '';
+        $path  = isset($parts['path']) ? $parts['path'] : '';
+
+        if (empty($parts['scheme']) || $parts['scheme'] !== 'https' || !in_array($host, self::image_proxy_allowed_hosts(), true)) {
+            return new \WP_Error('forbidden_host', 'Image host not allowed.', array('status' => 403));
+        }
+        if (!preg_match('/\.(jpe?g|png|gif|webp)$/i', $path)) {
+            return new \WP_Error('not_image', 'Only image files can be proxied.', array('status' => 400));
+        }
+
+        $response = wp_safe_remote_get($url, array(
+            'timeout'             => 15,
+            'redirection'         => 2,
+            'limit_response_size' => 12 * MB_IN_BYTES,
+        ));
+        if (is_wp_error($response) || (int) wp_remote_retrieve_response_code($response) !== 200) {
+            return new \WP_Error('fetch_failed', 'Image could not be fetched.', array('status' => 502));
+        }
+
+        $type = wp_remote_retrieve_header($response, 'content-type');
+        if (!is_string($type) || strpos($type, 'image/') !== 0) {
+            return new \WP_Error('not_image', 'Upstream did not return an image.', array('status' => 502));
+        }
+
+        $body = wp_remote_retrieve_body($response);
+        nocache_headers();
+        header('Content-Type: ' . $type);
+        header('Content-Length: ' . strlen($body));
+        header('Cache-Control: public, max-age=86400');
+        header('Access-Control-Allow-Origin: *');
+        header('X-Content-Type-Options: nosniff');
+        echo $body; // phpcs:ignore WordPress.Security.EscapeOutput -- binary image body
+        exit;
     }
 
     /**
@@ -1962,6 +2048,22 @@ class BrmApiListingsPlugin {
         $atts = shortcode_atts(array(
             // Define any default attributes here
         ), $atts, 'api_listing_details');
+
+        // Home Listing PDF export - only loaded on pages that render the detail sheet.
+        wp_enqueue_script('html2canvas', 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', array(), '1.4.1', true);
+        wp_enqueue_script('jspdf', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js', array(), '2.5.2', true);
+        wp_enqueue_script(
+            'brm-api-listings-home-listing-export',
+            BRM_API_LISTINGS_PLUGIN_PLUGIN_URL . 'assets/js/price-sheet-export.js',
+            array('html2canvas', 'jspdf'),
+            BRM_API_LISTINGS_PLUGIN_VERSION,
+            true
+        );
+        wp_localize_script('brm-api-listings-home-listing-export', 'brmPriceSheetExport', array(
+            'proxy'        => esc_url_raw(rest_url('listings-api/v1/image-proxy')),
+            'allowedHosts' => self::image_proxy_allowed_hosts(),
+            'fileBase'     => sanitize_title(get_bloginfo('name') . '-home-listing'),
+        ));
 
         ob_start();
         include plugin_dir_path(__FILE__) . 'templates/listing-details.php'; // Adjust the path if necessary

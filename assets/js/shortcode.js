@@ -502,9 +502,12 @@ function renderHTML(postData) {
     priceDifference = priceDifference / 1000;
     priceDifference = Math.round(priceDifference * 10) / 10;
 
+    var featuredMonth = postData.acf.featured_month;
+    var featuredBorder = featuredMonth ? "featured-border" : "";
+
     if (postData._embedded["wp:featuredmedia"]) {
         ourHTMLString +=
-            "<a href='/unit-detail?id=" + postData.id + "' class=unit-image style='background-image: url(" + postData._embedded["wp:featuredmedia"][0].source_url + ")'>";
+            "<a href='/unit-detail?id=" + postData.id + "' class='unit-image " + featuredBorder + "' style='background-image: url(" + postData._embedded["wp:featuredmedia"][0].source_url + ")'>";
         if (price_original && price && priceDifference > 0 && 0) {
             ourHTMLString += "<div class='reduced-price'>" + "Price Cut: $" + priceDifference + "k</div>";
         }
@@ -515,6 +518,10 @@ function renderHTML(postData) {
 
         if (postData.acf.property_purchase_type === "240") {
             ourHTMLString += "<div class='listing-banner'>" + "PENDING" + "</div>";
+        }
+
+        if (featuredMonth) {
+            ourHTMLString += "<div class='listing-banner'>" + "FEATURED" + "</div>";
         }
 
         ourHTMLString += "</a>";
