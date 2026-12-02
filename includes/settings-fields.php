@@ -18,6 +18,54 @@ if (!defined('ABSPATH')) {
 class SettingsFields {
 
     /**
+     * Slug of the plugin's top-level admin menu. It is also the slug of the main
+     * "API Listings" settings page, which is the menu's first item.
+     */
+    const MENU_SLUG = 'brm-api-listings';
+
+    /**
+     * Settings page slugs that were moved from Settings to the plugin's own menu.
+     * Old options-general.php?page=... links are redirected for these.
+     */
+    const MOVED_PAGES = array(
+        'brm-api-listings',
+        'brm-api-listings-contact-form',
+        'brm-api-listings-tour-form',
+        'brm-api-listings-landing-form',
+        'brm-api-markup',
+    );
+
+    /**
+     * Add a page under the plugin's top-level menu.
+     *
+     * @param string   $slug       Page slug (?page=...).
+     * @param string   $page_title Title shown in the page's <h1> and browser tab.
+     * @param string   $menu_title Label shown in the admin menu.
+     * @param callable $callback   Page render callback.
+     * @return string|false Hook suffix.
+     */
+    public static function add_page($slug, $page_title, $menu_title, $callback) {
+        return add_submenu_page(self::MENU_SLUG, $page_title, $menu_title, 'manage_options', $slug, $callback);
+    }
+
+    /**
+     * Redirect old Settings > ... links (options-general.php?page=brm-api-*) to the
+     * new menu location.
+     */
+    public static function redirect_moved_pages() {
+        global $pagenow;
+
+        $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
+        if ('options-general.php' !== $pagenow || !in_array($page, self::MOVED_PAGES, true)) {
+            return;
+        }
+
+        $args = wp_unslash($_GET);
+        wp_safe_redirect(add_query_arg(array_map('rawurlencode', $args), admin_url('admin.php')));
+        exit;
+    }
+
+    /**
      * Register an option and add its field to a settings section.
      *
      * The field ID is always "{$option_name}_field".
@@ -59,6 +107,10 @@ class SettingsFields {
         ?>
         <div class="wrap">
             <h1><?php echo esc_html(get_admin_page_title()); ?></h1>
+            <?php
+            // Pages outside Settings don't get the "Settings saved." notice automatically.
+            settings_errors();
+            ?>
             <form method="post" action="options.php">
                 <?php
                 settings_fields($group);

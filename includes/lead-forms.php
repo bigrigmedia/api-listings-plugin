@@ -43,27 +43,24 @@ class LeadForms {
      * Add one settings page per form.
      */
     public function add_admin_menu() {
-        add_options_page(
-            'API Listings Contact Form',
-            'API Listings Contact Form',
-            'manage_options',
+        SettingsFields::add_page(
             'brm-api-listings-contact-form',
+            'API Listings Contact Form',
+            'Contact Form',
             array($this, 'listing_contact_form_page')
         );
 
-        add_options_page(
-            'API Listings Tour Form',
-            'API Listings Tour Form',
-            'manage_options',
+        SettingsFields::add_page(
             'brm-api-listings-tour-form',
+            'API Listings Tour Form',
+            'Tour Form',
             array($this, 'listing_tour_form_page')
         );
 
-        add_options_page(
-            'API Listings Landing Page Form',
-            'API Listings Landing Page Form',
-            'manage_options',
+        SettingsFields::add_page(
             'brm-api-listings-landing-form',
+            'API Listings Landing Page Form',
+            'Landing Page Form',
             array($this, 'listing_landing_form_page')
         );
     }

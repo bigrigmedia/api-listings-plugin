@@ -46,13 +46,16 @@ class Assets {
      * Enqueue admin scripts and styles
      */
     public function admin_enqueue_scripts($hook) {
+        // Hook suffixes under a custom menu are "toplevel_page_{slug}" or
+        // "{sanitized menu title}_page_{slug}", so match on the slug.
         $allowed_pages = array(
-            'settings_page_brm-api-listings',
-            'settings_page_brm-api-listings-contact-form',
-            'settings_page_brm-api-listings-tour-form',
-            'settings_page_brm-api-listings-landing-form',
+            SettingsFields::MENU_SLUG,
+            'brm-api-listings-contact-form',
+            'brm-api-listings-tour-form',
+            'brm-api-listings-landing-form',
         );
-        if (!in_array($hook, $allowed_pages, true)) {
+        $page = preg_replace('/^.*_page_/', '', (string) $hook);
+        if (!in_array($page, $allowed_pages, true)) {
             return;
         }
         

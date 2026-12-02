@@ -275,11 +275,10 @@ class MarkupApi {
      * Add the settings page under the "Settings" menu.
      */
     public function add_admin_menu() {
-        add_options_page(
-            'API Markup',
-            'API Markup',
-            'manage_options',
+        SettingsFields::add_page(
             'brm-api-markup',
+            'API Markup',
+            'API Markup',
             array($this, 'render_settings_page')
         );
     }
@@ -391,6 +390,10 @@ class MarkupApi {
         ?>
         <div class="wrap">
             <h1><?php echo esc_html(get_admin_page_title()); ?></h1>
+            <?php
+            // Pages outside Settings don't get the "Settings saved." notice automatically.
+            settings_errors();
+            ?>
             <form method="post" action="options.php">
                 <?php
                 settings_fields(self::SETTINGS_GROUP);
@@ -502,7 +505,7 @@ class MarkupApi {
                 'page'               => 'brm-api-markup',
                 'brm_markup_status'  => $status,
             ),
-            admin_url('options-general.php')
+            admin_url('admin.php')
         );
 
         wp_safe_redirect($url);

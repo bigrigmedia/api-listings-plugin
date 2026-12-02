@@ -38,6 +38,10 @@ class Listings {
         if (is_admin()) {
             add_action('admin_menu', array($this, 'add_admin_menu'));
             add_action('admin_init', array($this, 'register_settings'));
+            // Subpages hit access-denied under the old parent; the top-level page
+            // still renders there (wrong menu highlighted), so catch it on admin_init.
+            add_action('admin_page_access_denied', array(SettingsFields::class, 'redirect_moved_pages'));
+            add_action('admin_init', array(SettingsFields::class, 'redirect_moved_pages'));
         }
 
         add_action('init', array($this, 'register_shortcodes'));
@@ -48,14 +52,25 @@ class Listings {
     }
 
     /**
-     * Add admin menu
+     * Add the plugin's top-level admin menu. This page is its first item; other
+     * modules add their pages with SettingsFields::add_page().
      */
     public function add_admin_menu() {
-        add_options_page(
+        add_menu_page(
             'API Listings Settings',
-            'API Listings',
+            'Legacy Plugin',
             'manage_options',
-            'brm-api-listings',
+            SettingsFields::MENU_SLUG,
+            array($this, 'render_settings_page'),
+            'dashicons-admin-home',
+            81 // Directly below Settings
+        );
+
+        // Same slug as the parent: renames the auto-created first submenu item.
+        SettingsFields::add_page(
+            SettingsFields::MENU_SLUG,
+            'API Listings Settings',
+            'Listings',
             array($this, 'render_settings_page')
         );
     }

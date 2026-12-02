@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-"The Legacy Plugin" (folder `listings-api`): a WordPress plugin installed on individual Legacy Communities sites (manufactured-home communities). It pulls home listings from the main Legacy site's REST API (`https://www.legacymhc.com/wp-json/wp/v2/properties`) and renders them as cards, detail pages, lead forms and ACF blocks. Each community site sets its **Property ID** (post ID of the community page on legacymhc.com) under Settings → API Listings.
+"The Legacy Plugin" (folder `listings-api`): a WordPress plugin installed on individual Legacy Communities sites (manufactured-home communities). It pulls home listings from the main Legacy site's REST API (`https://www.legacymhc.com/wp-json/wp/v2/properties`) and renders them as cards, detail pages, lead forms and ACF blocks. Each community site sets its **Property ID** (post ID of the community page on legacymhc.com) under Legacy Plugin → Listings (its own top-level admin menu).
 
 Local dev runs under Laravel Valet; this plugin lives inside the `personal` site at `/Users/bigrigmedia/Documents/sites/personal`. There is no test suite.
 
@@ -21,10 +21,10 @@ npm run lint:css       # wp-scripts stylelint
 
 ## Architecture
 
-- **[functions.php](functions.php)** is only the bootstrap: constants, activation hooks, and the `MODULES` / `LATE_MODULES` lists that require each feature file from `includes/`. Every module is a namespaced (`ListingsAPI\`) singleton that registers its own hooks and calls `get_instance()` at the bottom of its file — follow this pattern for new features. Module load order determines Settings menu order; `markup-api.php` deliberately loads on `plugins_loaded`.
+- **[functions.php](functions.php)** is only the bootstrap: constants, activation hooks, and the `MODULES` / `LATE_MODULES` lists that require each feature file from `includes/`. Every module is a namespaced (`ListingsAPI\`) singleton that registers its own hooks and calls `get_instance()` at the bottom of its file — follow this pattern for new features. Module load order determines the order of items in the plugin's "Legacy Plugin" admin menu; `markup-api.php` loads on `plugins_loaded`, so it comes last.
   - `listings.php` — main "API Listings" settings page, `[api_listings_cards]`, `[api_listing_details]`, "Listing Details" page template.
   - `lead-forms.php` — contact/tour/landing form shortcodes and their three settings pages.
-  - `settings-fields.php` — `SettingsFields::add_field()` (register_setting + add_settings_field, field ID is `{option}_field`), `render_field()` (text/checkbox/color/range/image), `render_page()`. Settings are plain `get_option('api_listings_*')` values.
+  - `settings-fields.php` — `SettingsFields::add_field()` (register_setting + add_settings_field, field ID is `{option}_field`), `render_field()` (text/checkbox/color/range/image), `render_page()` (calls `settings_errors()`, which pages outside Settings need for the "Settings saved" notice), `add_page()` (adds a page under the top-level menu, `MENU_SLUG` = `brm-api-listings`). Old `options-general.php?page=brm-api-*` URLs are redirected to `admin.php`. Admin assets match pages by slug because hook suffixes include the sanitized menu title. Settings are plain `get_option('api_listings_*')` values.
   - `assets.php`, `image-proxy.php`, `blocks.php`, `markup-api.php` — see below.
 - **Listings cards are rendered client-side.** `[api_listings_cards]` outputs a container plus data attributes; [assets/js/shortcode.js](assets/js/shortcode.js) fetches from legacymhc.com using the localized `api_listings_plugin_settings.property_id` and builds card HTML, filters, slider (Slick), and the no-listings fallback (the shortcode's inner content, shown by JS when nothing is found).
 - **Listing details are rendered server-side.** [templates/listing-details.php](templates/listing-details.php) (used by `[api_listing_details]` and the page template) reads `?id=` and calls the legacymhc.com API in PHP. It contains a hardcoded `$allowed_domains` list of community domains that toggles certain sections — add new community domains there. Card "Learn More" links assume the details page slug is `unit-detail`.
