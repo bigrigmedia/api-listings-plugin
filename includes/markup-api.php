@@ -213,10 +213,35 @@ class MarkupApi {
     }
 
     /**
-     * Register the shortcode used to display saved markup.
+     * Register the shortcodes.
+     *
+     * [api_listings_markup]  renders markup stored on this site (parent site).
+     * [api_listing_api_form] outputs a placeholder that assets/js/form-util.js fills
+     *                        by fetching markup from the parent site (child sites).
      */
     public function register_shortcode() {
         add_shortcode('api_listings_markup', array($this, 'render_markup_shortcode'));
+        add_shortcode('api_listing_api_form', array($this, 'api_listing_api_form_callback'));
+    }
+
+    /**
+     * Shortcode callback for markup API form
+     */
+    public function api_listing_api_form_callback($atts, $content = '') {
+        $atts = shortcode_atts(array(
+            'markupkey' => 'default',
+            'community-id' => '',
+            'baseurl' => 'https://www.legacymhc.com/wp-json/listings-api/v1/markup',
+        ), $atts, 'api_listing_api_form');
+
+        ob_start();
+        ?>
+
+        <div class="api-form-container api-listings-markup" data-markup-key="<?php echo esc_attr($atts['markupkey']); ?>" data-base-url="<?php echo esc_attr($atts['baseurl']); ?>" data-community-id="<?php echo esc_attr($atts['community-id']); ?>">
+        </div>
+
+        <?php
+        return ob_get_clean();
     }
 
     /**
